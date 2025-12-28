@@ -1,0 +1,13 @@
+[project]
+name = "reminders-bot"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+requires-python = ">=3.13"
+dependencies = [
+    "dotenv>=0.9.9",
+    "google-api-python-client>=2.187.0",
+    "google-auth>=2.45.0",
+    "python-telegram-bot>=22.5",
+    "telegram>=0.0.1",
+]
