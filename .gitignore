@@ -5,8 +5,9 @@ build/
 dist/
 wheels/
 *.egg-info
-
+.python-version
 # Virtual environments
-.venv
+.env
+/.venv
 
 myagent-480620-72672c8ff7e4.json
