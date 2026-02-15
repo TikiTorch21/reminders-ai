@@ -7,6 +7,7 @@ from telegram.ext import (
     ContextTypes,
 )
 from test_calendar import fetch_calendar_events
+from utils.ollama_utils import format_events
 
 load_dotenv()
 
@@ -24,9 +25,15 @@ async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
 async def agenda(update: Update, context: ContextTypes.DEFAULT_TYPE):
     final_text = fetch_calendar_events()
+
+    final_message = ""
+    for idx, event in enumerate(final_text, start=1):
+        final_message += f"{idx}: {event}\n\n"
+
+
     await update.message.reply_text(
         # "📅 Agenda command received."
-        f"{final_text[0]}"
+        f"{format_events(raw_events_string=final_message)}"
     )
 
 # -------- Main --------

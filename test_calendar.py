@@ -24,19 +24,22 @@ def fetch_calendar_events():
         orderBy="startTime"
     ).execute()
 
-    for event in events.get("items", []):
-        startTime = event["start"].get("dateTime", event["start"].get("date"))
-        endTime = event["end"].get("dateTime", event["end"].get("date"))
-        eventName = event.get('summary', '(No title)')
+    if len(events) > 0: 
+        for event in events.get("items", []):
+            startTime = event["start"].get("dateTime", event["start"].get("date"))
+            endTime = event["end"].get("dateTime", event["end"].get("date"))
+            eventName = event.get('summary', '(No title)')
 
-        # print(eventName)
-        # --- formatting only ---
-        if "T" in startTime:
-            startTime = datetime.fromisoformat(startTime).strftime("%b %d, %Y %I:%M %p")
-        if "T" in endTime:
-            endTime = datetime.fromisoformat(endTime).strftime("%b %d, %Y %I:%M %p")
-        text.append(f"{eventName} from {startTime} to {endTime}")
-    return text
+            # print(eventName)
+            # --- formatting only ---
+            if "T" in startTime:
+                startTime = datetime.fromisoformat(startTime).strftime("%b %d, %Y %I:%M %p")
+            if "T" in endTime:
+                endTime = datetime.fromisoformat(endTime).strftime("%b %d, %Y %I:%M %p")
+            text.append(f"{eventName} from {startTime} to {endTime}")
+        return text
+    else:
+        return "No upcoming events"
 
 
 fetch_calendar_events()
