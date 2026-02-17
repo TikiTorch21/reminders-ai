@@ -1,54 +1,57 @@
-import ollama
 from datetime import datetime
 import pytz
 
-def format_events(raw_events_string: str) -> str:
-    # 1. Get current date in EST
+def format_events(events: list) -> str:
+    """
+    Takes a list of raw Google Calendar event dictionaries and 
+    returns a beautifully formatted Markdown string.
+    """
+    if not events:
+        return "✨ **Your schedule is clear!** No upcoming events found."
+
     est_timezone = pytz.timezone('US/Eastern')
-    now_est = datetime.now(est_timezone)
-    # Important: We provide a clear string for the model to match against
-    today_str = now_est.strftime("%b %d, %Y") 
+    now_est = datetime.now(est_timezone).date()
 
-    # 2. Advanced prompt with Few-Shot examples
-    system_instructions = (
-        f"You are a professional data organizer. Today's date is {today_str}.\n\n"
-        "RULES:\n"
-        "1. Identify events happening on TODAY's date.\n"
-        "2. Put today's events under '### What you have scheduled for today'. Show ONLY the time (e.g., 05:45 PM).\n"
-        "3. Put all other events under '### Upcoming'. Show the date as '{day} of {month} in {year}' AND the time.\n"
-        "4. Use bullet points. Bold the event name. No intro/outro text.\n\n"
-        "EXAMPLE INPUT:\n"
-        f"1: Meeting from {today_str} 09:00 AM to 10:00 AM\n"
-        "2: Trip from Jan 20, 2026 12:00 PM\n\n"
-        "EXAMPLE OUTPUT:\n"
-        "### What you have scheduled for today\n"
-        "* **Meeting**: 09:00 AM to 10:00 AM\n\n"
-        "### Upcoming\n"
-        "* **Trip**: 20 of Jan in 2026, 12:00 PM"
-    )
+    today_events = []
+    upcoming_events = []
 
-    try:
-        response = ollama.chat(
-            model="gemma3:1b",
-            messages=[
-                {"role": "system", "content": system_instructions},
-                {"role": "user", "content": f"Format this list strictly according to the rules:\n{raw_events_string}"},
-            ],
-            options={
-                "temperature": 0.0, # Set to 0 for maximum consistency
-                "num_predict": 500   # Ensure it doesn't cut off
-            }
-        )
-        return response['message']['content'].strip()
+    for event in events:
+        # Extract the raw start time (could be 'dateTime' or just 'date' for all-day)
+        start_raw = event["start"].get("dateTime", event["start"].get("date"))
+        summary = event.get('summary', '(No title)')
 
-    except Exception as e:
-        return f"Error: {str(e)}"
+        # Parse the date/time
+        if "T" in start_raw:
+            # Format: 2026-02-15T19:00:00-05:00
+            dt_obj = datetime.fromisoformat(start_raw.replace('Z', '+00:00')).astimezone(est_timezone)
+            time_str = dt_obj.strftime("%I:%M %p")
+            event_date = dt_obj.date()
+        else:
+            # Format: 2026-02-15 (All-day event)
+            event_date = datetime.strptime(start_raw, "%Y-%m-%d").date()
+            time_str = "All Day"
 
-# Example Test
-# raw_data = """
-# 1: Home Game - Pot Falls from Jan 04, 2026 05:45 PM to Jan 04, 2026 07:00 PM
-# 2: Basketball Practice from Jan 06, 2026 06:30 PM to Jan 06, 2026 08:30 PM
-# 3: Basketball Practice from Jan 07, 2026 06:30 PM to Jan 07, 2026 08:30 PM
-# """
+        # Categorize: Today vs. Upcoming
+        if event_date == now_est:
+            today_events.append(f"• **{summary}** — `{time_str}`")
+        else:
+            # Format date as '15 of Feb in 2026' as requested
+            day = event_date.strftime("%d")
+            month = event_date.strftime("%b")
+            year = event_date.strftime("%Y")
+            pretty_date = f"{day} of {month} in {year}"
+            upcoming_events.append(f"• **{summary}**\n    _{pretty_date}_ | `{time_str}`")
 
-#print(format_events(raw_data))
+    # Build the final message string
+    output = []
+    
+    if today_events:
+        output.append("📅 *Today's Schedule*")
+        output.extend(today_events)
+        output.append("") # Empty line for spacing
+
+    if upcoming_events:
+        output.append("🚀 *Upcoming Events*")
+        output.extend(upcoming_events)
+
+    return "\n".join(output)

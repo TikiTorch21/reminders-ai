@@ -24,16 +24,20 @@ async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
     )
 
 async def agenda(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    final_text = fetch_calendar_events()
+    # 1. Fetch the raw list
+    events_list = fetch_calendar_events()
 
-    final_message = ""
-    for idx, event in enumerate(final_text, start=1):
-        final_message += f"{idx}: {event}\n\n"
+    # 2. Format
+    if isinstance(events_list, list) and len(events_list) > 0:
+        final_message = format_events(events_list)
+    else:
+        final_message = "📅 **No upcoming events found.**"
 
-
+    # 3. Send
+    # Using Markdown (Standard) is safest for bold/code blocks.
     await update.message.reply_text(
-        # "📅 Agenda command received."
-        f"{format_events(raw_events_string=final_message)}"
+        final_message,
+        parse_mode="Markdown" 
     )
 
 # -------- Main --------
